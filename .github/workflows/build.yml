@@ -1,0 +1,36 @@
+name: Build Windows
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dipendenze
+        run: pip install -r requirements-dev.txt
+      - name: Test
+        run: python -m pytest -q tests
+      - name: Eseguibile
+        run: pyinstaller --noconfirm --windowed --name "SELPHY Print" --icon icon.ico --add-data "icon.png;." app.py
+      - name: Archivio
+        shell: pwsh
+        run: Compress-Archive -Path "dist/SELPHY Print" -DestinationPath SELPHY-Print-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SELPHY-Print-windows
+          path: SELPHY-Print-windows.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: SELPHY-Print-windows.zip
